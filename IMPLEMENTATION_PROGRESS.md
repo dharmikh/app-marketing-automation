@@ -6,8 +6,8 @@ A box is ticked only after testing and the owner's approval.
 ## Phase 1: Foundation
 
 - [x] Stage 1: Automation architecture and project setup — **Completed**
-- [ ] Stage 2: GitHub repository integration — **Waiting for Approval**
-- [ ] Stage 3: Application source code analysis — **Pending**
+- [x] Stage 2: GitHub repository integration — **Completed** (still to do before Stage 19: test a private download with a read-only token)
+- [ ] Stage 3: Application source code analysis — **Waiting for Approval**
 - [ ] Stage 4: Application asset extraction — **Pending**
 - [ ] Stage 5: Automated screenshots and screen recording — **Pending**
 

@@ -12,6 +12,9 @@
 | `src/github.ts` | Reads repository details from the GitHub API |
 | `src/checkout.ts` | Downloads and updates the local copy safely |
 | `src/apps.ts` | Records connected apps and detects updates |
+| `src/source.ts` | Reads app files safely and ignores commented-out code |
+| `src/analyze.ts` | Extracts facts from the app's source |
+| `src/features.ts` | Checks the feature review against the source |
 
 The database has tables for apps, jobs, content history and costs. Content history rejects a repeated fingerprint for the same app.
 

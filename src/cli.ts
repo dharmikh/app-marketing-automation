@@ -1,8 +1,10 @@
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { analyzeApp } from './analyze.ts';
 import { type App, checkoutFolder, listApps, syncApp, type SyncOutcome } from './apps.ts';
 import { loadConfig } from './config.ts';
 import { openDatabase } from './database.ts';
+import { checkReview, type FeatureReview, reviewToMarkdown } from './features.ts';
 import { createFolders } from './folders.ts';
 import { runHealthChecks } from './health.ts';
 
@@ -85,7 +87,43 @@ function apps(): void {
   }
 }
 
-const commands: Record<string, (argument?: string) => void | Promise<void>> = { setup, health, connect, update, apps };
+function analyze(): void {
+  createFolders(root);
+  const db = openProjectDatabase();
+  try {
+    const all = listApps(db);
+    if (!all.length) console.log('No apps connected yet.');
+    for (const app of all) {
+      const source = checkoutFolder(root, app.repo_url);
+      if (!existsSync(source)) throw new Error(`${displayName(app)} has no local copy. Run: npm run update`);
+      const folder = path.join(root, 'app-analysis', path.basename(source));
+      mkdirSync(folder, { recursive: true });
+      const info = analyzeApp(source, app.repo_url, app.last_commit);
+      writeFileSync(path.join(folder, 'app-information.json'), `${JSON.stringify(info, null, 2)}\n`);
+      db.prepare('UPDATE apps SET name = ? WHERE id = ?').run(info.name?.value ?? null, app.id);
+      console.log(`ANALYZED   ${displayName(app)}: ${info.framework} (${info.depth}), ${info.screens.length} screens`);
+
+      const reviewFile = path.join(folder, 'features.json');
+      if (!existsSync(reviewFile)) {
+        console.log('           Feature review needed: features.json does not exist yet');
+        continue;
+      }
+      const review = JSON.parse(readFileSync(reviewFile, 'utf8')) as FeatureReview;
+      const problems = checkReview(source, review, app.last_commit);
+      if (problems.length) {
+        console.error(`REJECTED   Feature review:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
+        process.exitCode = 1;
+        continue;
+      }
+      writeFileSync(path.join(folder, 'app-features.md'), reviewToMarkdown(source, info, review));
+      console.log(`VERIFIED   ${review.features.length} features, every quote found in the source`);
+    }
+  } finally {
+    db.close();
+  }
+}
+
+const commands: Record<string, (argument?: string) => void | Promise<void>> = { setup, health, connect, update, apps, analyze };
 const run = commands[process.argv[2] ?? ''];
 if (!run) {
   console.error(`Usage: node src/cli.ts <${Object.keys(commands).join('|')}>`);
