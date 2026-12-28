@@ -1,15 +1,27 @@
+import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { type App, checkoutFolder, listApps, syncApp, type SyncOutcome } from './apps.ts';
 import { loadConfig } from './config.ts';
 import { openDatabase } from './database.ts';
 import { createFolders } from './folders.ts';
 import { runHealthChecks } from './health.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
+const envFile = path.join(root, '.env');
+if (existsSync(envFile)) process.loadEnvFile(envFile);
+
+const openProjectDatabase = () => openDatabase(path.join(root, 'content-history', 'automation.db'));
+const repoToken = () => process.env.APP_REPO_TOKEN?.trim() || undefined;
+
+/** Cloud logs of this public project are public, so private repositories are not named there. */
+function displayName(app: App): string {
+  return process.env.GITHUB_ACTIONS && app.is_private ? `private app ${app.id}` : app.repo_url;
+}
 
 function setup(): void {
   loadConfig(root);
   createFolders(root);
-  openDatabase(path.join(root, 'content-history', 'automation.db')).close();
+  openProjectDatabase().close();
   console.log('Setup complete. Next: npm run health');
 }
 
@@ -21,14 +33,66 @@ function health(): void {
   if (count('fail')) process.exitCode = 1;
 }
 
-const commands: Record<string, () => void> = { setup, health };
+function report({ app, status, changedFiles, skippedFiles }: SyncOutcome): void {
+  const files = status === 'updated' && changedFiles !== null ? `, ${changedFiles} files changed` : '';
+  console.log(`${status.toUpperCase().padEnd(10)} ${displayName(app)} (${app.branch} @ ${app.last_commit.slice(0, 7)}${files})`);
+  if (skippedFiles) console.log(`WARNING    ${skippedFiles} files skipped: Windows cannot store their names`);
+}
+
+async function connect(url?: string): Promise<void> {
+  if (!url) throw new Error('Usage: npm run connect -- https://github.com/owner/repo');
+  createFolders(root);
+  const db = openProjectDatabase();
+  try {
+    const outcome = await syncApp(db, root, url, repoToken());
+    report(outcome);
+    if (!process.env.GITHUB_ACTIONS) console.log(`Local copy: ${checkoutFolder(root, outcome.app.repo_url)}`);
+  } finally {
+    db.close();
+  }
+}
+
+async function update(): Promise<void> {
+  createFolders(root);
+  const db = openProjectDatabase();
+  try {
+    const apps = listApps(db);
+    if (!apps.length) console.log('No apps connected yet.');
+    for (const app of apps) {
+      try {
+        report(await syncApp(db, root, app.repo_url, repoToken()));
+      } catch (error) {
+        console.error(`FAILED     ${displayName(app)}: ${(error as Error).message}`);
+        process.exitCode = 1;
+      }
+    }
+  } finally {
+    db.close();
+  }
+}
+
+function apps(): void {
+  createFolders(root);
+  const db = openProjectDatabase();
+  try {
+    const all = listApps(db);
+    if (!all.length) console.log('No apps connected yet.');
+    for (const app of all) {
+      console.log(`${displayName(app)} | ${app.is_private ? 'private' : 'public'} | ${app.branch} @ ${app.last_commit.slice(0, 7)} | checked ${app.checked_at} UTC`);
+    }
+  } finally {
+    db.close();
+  }
+}
+
+const commands: Record<string, (argument?: string) => void | Promise<void>> = { setup, health, connect, update, apps };
 const run = commands[process.argv[2] ?? ''];
 if (!run) {
   console.error(`Usage: node src/cli.ts <${Object.keys(commands).join('|')}>`);
   process.exitCode = 2;
 } else {
   try {
-    run();
+    await run(process.argv[3]);
   } catch (error) {
     console.error((error as Error).message);
     process.exitCode = 1;

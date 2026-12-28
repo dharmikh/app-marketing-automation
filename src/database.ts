@@ -34,6 +34,9 @@ const MIGRATIONS = [
      usd REAL NOT NULL CHECK (usd >= 0),
      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
    ) STRICT;`,
+  `ALTER TABLE apps ADD COLUMN branch TEXT;
+   ALTER TABLE apps ADD COLUMN is_private INTEGER NOT NULL DEFAULT 1;
+   ALTER TABLE apps ADD COLUMN checked_at TEXT;`,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

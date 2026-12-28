@@ -1,6 +1,6 @@
 # Architecture
 
-## Built in Stage 1
+## Built so far
 
 | File | Job |
 |---|---|
@@ -9,8 +9,13 @@
 | `src/folders.ts` | Output folders |
 | `src/database.ts` | SQLite database and migrations |
 | `src/health.ts` | System checks |
+| `src/github.ts` | Reads repository details from the GitHub API |
+| `src/checkout.ts` | Downloads and updates the local copy safely |
+| `src/apps.ts` | Records connected apps and detects updates |
 
 The database has tables for apps, jobs, content history and costs. Content history rejects a repeated fingerprint for the same app.
+
+App repositories are untrusted. Git runs without hooks, symlinks, submodules or LFS downloads, ignores saved GitHub logins, and receives the read-only token in memory only. File names Windows cannot store are skipped and counted.
 
 ## Planned free stack
 
