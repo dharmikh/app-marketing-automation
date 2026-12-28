@@ -8,8 +8,8 @@ A box is ticked only after testing and the owner's approval.
 - [x] Stage 1: Automation architecture and project setup — **Completed**
 - [x] Stage 2: GitHub repository integration — **Completed** (still to do before Stage 19: test a private download with a read-only token)
 - [x] Stage 3: Application source code analysis — **Completed**
-- [ ] Stage 4: Application asset extraction — **Waiting for Approval**
-- [ ] Stage 5: Automated screenshots and screen recording — **Pending**
+- [x] Stage 4: Application asset extraction — **Completed**
+- [ ] Stage 5: Automated screenshots and screen recording — **Waiting for Approval**
 
 ## Phase 2: Google App Campaign
 

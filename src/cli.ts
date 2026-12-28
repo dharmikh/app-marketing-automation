@@ -6,6 +6,7 @@ import { type App, checkoutFolder, listApps, syncApp, type SyncOutcome } from '.
 import { loadConfig } from './config.ts';
 import { openDatabase } from './database.ts';
 import { checkReview, type FeatureReview, reviewToMarkdown } from './features.ts';
+import { type CapturePlan, checkPlan, runCapture } from './capture.ts';
 import { createFolders } from './folders.ts';
 import { runHealthChecks } from './health.ts';
 import { brandPreview } from './preview.ts';
@@ -152,7 +153,30 @@ function assets(): void {
   }
 }
 
-const commands: Record<string, (argument?: string) => void | Promise<void>> = { setup, health, connect, update, apps, analyze, assets };
+async function capture(): Promise<void> {
+  const db = openProjectDatabase();
+  try {
+    const ready = listApps(db).map((app) => ({ app, slug: path.basename(checkoutFolder(root, app.repo_url)) }))
+      .filter(({ slug }) => existsSync(path.join(root, 'app-analysis', slug, 'capture-plan.json')));
+    if (!ready.length) console.log('No app has a capture-plan.json yet.');
+    for (const { app, slug } of ready) {
+      const analysis = path.join(root, 'app-analysis', slug);
+      const plan = JSON.parse(readFileSync(path.join(analysis, 'capture-plan.json'), 'utf8')) as CapturePlan;
+      const problems = checkPlan(plan);
+      if (problems.length) throw new Error(`Capture plan rejected:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
+      const info = JSON.parse(readFileSync(path.join(analysis, 'app-information.json'), 'utf8')) as ReturnType<typeof analyzeApp>;
+      if (!info.packageName) throw new Error('The package name is unknown. Run: npm run analyze');
+      console.log(`CAPTURING  ${displayName(app)}`);
+      const captures = await runCapture(plan, plan.testApp ?? info.packageName.value, path.join(root, 'app-assets', slug), console.log);
+      writeFileSync(path.join(analysis, 'captures.json'), `${JSON.stringify({ commit: app.last_commit, captures }, null, 2)}\n`);
+      console.log(`DONE       ${captures.length} files captured and checked`);
+    }
+  } finally {
+    db.close();
+  }
+}
+
+const commands: Record<string, (argument?: string) => void | Promise<void>> = { setup, health, connect, update, apps, analyze, assets, capture };
 const run = commands[process.argv[2] ?? ''];
 if (!run) {
   console.error(`Usage: node src/cli.ts <${Object.keys(commands).join('|')}>`);

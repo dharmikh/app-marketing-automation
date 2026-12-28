@@ -19,6 +19,8 @@
 | `src/colors.ts` | Finds brand colors and counts their use |
 | `src/images.ts` | Reads image sizes |
 | `src/preview.ts` | Builds the brand preview page |
+| `src/capture.ts` | Follows a capture plan on a phone or emulator and checks the results |
+| `src/video.ts` | Reads size, length and smoothness from MP4 and WebM files |
 
 The database has tables for apps, jobs, content history and costs. Content history rejects a repeated fingerprint for the same app.
 
