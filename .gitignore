@@ -1,0 +1,21 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.keystore
+
+# This repository is PUBLIC: generated content and app source stay out of it
+/app-analysis/
+/app-assets/
+/google-app-campaign/
+/instagram/
+/content-history/
+/media-licenses/
+/automation-logs/
+/workspace/
+/configuration/local.json
+
+node_modules/

@@ -1,0 +1,35 @@
+# Architecture
+
+## Built in Stage 1
+
+| File | Job |
+|---|---|
+| `src/cli.ts` | Commands |
+| `src/config.ts` | Settings, validation, free-only rule |
+| `src/folders.ts` | Output folders |
+| `src/database.ts` | SQLite database and migrations |
+| `src/health.ts` | System checks |
+
+The database has tables for apps, jobs, content history and costs. Content history rejects a repeated fingerprint for the same app.
+
+## Planned free stack
+
+These are choices, not working integrations. Each is verified again in its own stage.
+
+| Need | Choice | Limit to know about |
+|---|---|---|
+| Scripts and strategy | Gemini API free tier | Google may use and review what is sent, so never send secrets or private source code |
+| Hindi voice | Kokoro (open source) | Hindi quality must be judged by listening in Stage 10 |
+| Video | Remotion | Free for individuals and companies of up to 3 people |
+| Audio and encoding | FFmpeg | |
+| App capture | Maestro, scrcpy, Android emulator | |
+| Cloud runs | GitHub Actions | Standard machines are free for public repositories |
+| Publishing | Official Meta API | Needs an Instagram professional account |
+
+## Rules for a public repository
+
+- Workflow logs are public. Never print keys, private repository names, app source or unpublished content.
+- Do not upload private app source, builds or recordings as workflow artifacts.
+- App builds run without access to publishing or AI keys.
+- GitHub turns off schedules in public repositories after 60 days without repository activity. Stage 19 must handle this.
+- Scheduled runs can be late or dropped, so publishing needs catch-up runs and a duplicate check.

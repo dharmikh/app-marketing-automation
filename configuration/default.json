@@ -1,0 +1,6 @@
+{
+  "market": { "country": "IN", "language": "hi-IN", "timezone": "Asia/Kolkata" },
+  "cost": { "freeOnly": true, "dailyBudgetUsd": 0, "monthlyBudgetUsd": 0 },
+  "providers": { "text": "gemini-free", "voice": "kokoro" },
+  "instagram": { "autoPublish": false, "publishTime": "19:07" }
+}
