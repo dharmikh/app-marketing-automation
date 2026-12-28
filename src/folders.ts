@@ -4,7 +4,7 @@ import path from 'node:path';
 /** Generated-content folders. All of them are ignored by Git. */
 export const FOLDERS = [
   'app-analysis',
-  ...['logo', 'screenshots', 'screen-recordings', 'icons', 'branding'].map((d) => `app-assets/${d}`),
+  'app-assets',
   ...['landscape', 'square', 'portrait'].flatMap((d) => [
     `google-app-campaign/image-prompts/${d}`,
     `google-app-campaign/videos/${d}`,

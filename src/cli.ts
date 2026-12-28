@@ -1,12 +1,14 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { analyzeApp } from './analyze.ts';
+import { extractAssets } from './assets.ts';
 import { type App, checkoutFolder, listApps, syncApp, type SyncOutcome } from './apps.ts';
 import { loadConfig } from './config.ts';
 import { openDatabase } from './database.ts';
 import { checkReview, type FeatureReview, reviewToMarkdown } from './features.ts';
 import { createFolders } from './folders.ts';
 import { runHealthChecks } from './health.ts';
+import { brandPreview } from './preview.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const envFile = path.join(root, '.env');
@@ -123,7 +125,34 @@ function analyze(): void {
   }
 }
 
-const commands: Record<string, (argument?: string) => void | Promise<void>> = { setup, health, connect, update, apps, analyze };
+function assets(): void {
+  createFolders(root);
+  const db = openProjectDatabase();
+  try {
+    const all = listApps(db);
+    if (!all.length) console.log('No apps connected yet.');
+    for (const app of all) {
+      const source = checkoutFolder(root, app.repo_url);
+      if (!existsSync(source)) throw new Error(`${displayName(app)} has no local copy. Run: npm run update`);
+      const slug = path.basename(source);
+      const brand = extractAssets(source, path.join(root, 'app-assets', slug), app.last_commit);
+      mkdirSync(path.join(root, 'app-analysis', slug), { recursive: true });
+      writeFileSync(path.join(root, 'app-analysis', slug, 'brand-guidelines.json'), `${JSON.stringify(brand, null, 2)}\n`);
+      writeFileSync(path.join(root, 'app-analysis', slug, 'brand-preview.html'),
+        brandPreview(app.name ?? slug, brand, path.join(root, 'app-assets', slug)));
+      const count = (kind: string) => brand.assets.filter((a) => a.kind === kind).length;
+      console.log(`EXTRACTED  ${displayName(app)}`);
+      console.log(`           logo ${brand.logo ? `${brand.logo.width ?? '?'} x ${brand.logo.height ?? '?'} px` : 'not found'}, ` +
+        `${count('icon')} icons, ${count('image')} images, ${count('animation')} animations, ${count('sound')} sounds, ` +
+        `${count('font')} font files, ${brand.palette.length} colors`);
+      for (const warning of brand.warnings) console.log(`WARNING    ${warning}`);
+    }
+  } finally {
+    db.close();
+  }
+}
+
+const commands: Record<string, (argument?: string) => void | Promise<void>> = { setup, health, connect, update, apps, analyze, assets };
 const run = commands[process.argv[2] ?? ''];
 if (!run) {
   console.error(`Usage: node src/cli.ts <${Object.keys(commands).join('|')}>`);

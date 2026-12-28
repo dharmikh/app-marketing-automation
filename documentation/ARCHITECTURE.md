@@ -15,6 +15,10 @@
 | `src/source.ts` | Reads app files safely and ignores commented-out code |
 | `src/analyze.ts` | Extracts facts from the app's source |
 | `src/features.ts` | Checks the feature review against the source |
+| `src/assets.ts` | Copies logo, icons, images, sounds and fonts; ignores Flutter's stock icons |
+| `src/colors.ts` | Finds brand colors and counts their use |
+| `src/images.ts` | Reads image sizes |
+| `src/preview.ts` | Builds the brand preview page |
 
 The database has tables for apps, jobs, content history and costs. Content history rejects a repeated fingerprint for the same app.
 

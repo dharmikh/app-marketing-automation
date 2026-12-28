@@ -2,7 +2,7 @@
 
 Turns an app's GitHub repository into Google App Campaign image prompts, Hindi campaign videos and daily Instagram Reels.
 
-**Status:** Stages 1–3 are built: the foundation, the GitHub connection and app analysis. It does not generate or publish anything yet. See [IMPLEMENTATION_PROGRESS.md](IMPLEMENTATION_PROGRESS.md).
+**Status:** Stages 1–4 are built: the foundation, GitHub connection, app analysis and asset extraction. It does not generate or publish anything yet. See [IMPLEMENTATION_PROGRESS.md](IMPLEMENTATION_PROGRESS.md).
 
 ## Setup
 
@@ -57,6 +57,20 @@ Results go to `app-analysis/<owner>__<repo>/`, which Git ignores:
 Every feature, warning and "do not claim" entry must quote active code from the app. If a quote is missing or the app has changed since the review, the review is rejected.
 
 Flutter apps get a full analysis. Other apps get basic Android details only.
+
+## Extract logo, images and colors
+
+```
+npm run assets
+```
+
+- Copies go to `app-assets/<owner>__<repo>/`: logo, icons, images, animations, sounds and font files.
+- `app-analysis/<owner>__<repo>/brand-guidelines.json` lists colors, fonts and where every file came from.
+- `brand-preview.html` in the same folder shows the result on one page.
+
+To use a better logo, save it as `logo/custom-logo.png` in the app's asset folder and run the command again. It is kept on later runs. The `icons` and `branding` folders are rebuilt each time, so do not store your own files there.
+
+Copying a file does not prove you may use it in ads. Check the rights to images and sounds first.
 
 ## Settings
 

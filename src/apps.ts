@@ -6,6 +6,7 @@ import { getRepoInfo, parseRepoUrl } from './github.ts';
 export interface App {
   id: number;
   repo_url: string;
+  name: string | null;
   branch: string;
   is_private: number;
   last_commit: string;
